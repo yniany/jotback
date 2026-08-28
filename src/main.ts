@@ -1,7 +1,8 @@
 import { App, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from 'obsidian';
 import type { SettingDefinitionItem } from 'obsidian';
 import { t } from './i18n';
-import { listMarkdownFilesInFolder } from './repository';
+import { RandomReviewDialog } from './random-review';
+import { MemoRepository } from './repository';
 import { normalizeMemoFolder } from './utils';
 import { JotbackView, VIEW_TYPE_JOTBACK } from './view';
 
@@ -15,6 +16,8 @@ export const DEFAULT_SETTINGS: JotbackSettings = {
 
 export default class JotbackPlugin extends Plugin {
     settings: JotbackSettings = DEFAULT_SETTINGS;
+    readonly repository = new MemoRepository(this.app);
+    private randomReview = new RandomReviewDialog(this.app, this);
 
     async onload(): Promise<void> {
         await this.loadSettings();
@@ -37,10 +40,11 @@ export default class JotbackPlugin extends Plugin {
         });
         
         this.addCommand({
+            // Preserve the ID so existing hotkey assignments continue to work.
             id: 'open-random-memo',
-            name: t('commandOpenRandom'),
+            name: t('commandStartRandomReview'),
             callback: () => {
-                void this.openRandomMemo();
+                void this.openRandomReview();
             }
         });
 
@@ -80,14 +84,15 @@ export default class JotbackPlugin extends Plugin {
         await workspace.revealLeaf(leaf);
     }
     
-    async openRandomMemo(): Promise<void> {
+    async openRandomReview(): Promise<void> {
         const folder = normalizeMemoFolder(this.settings.memoFolder);
-        const files = listMarkdownFilesInFolder(this.app.vault, folder);
-        if (files.length === 0) return;
-        
-        const randomFile = files[Math.floor(Math.random() * files.length)];
-        const leaf = this.app.workspace.getLeaf(false);
-        await leaf.openFile(randomFile);
+        const collection = await this.repository.load(folder);
+        this.randomReview.open(collection.memos);
+    }
+
+    onunload(): void {
+        this.randomReview.close();
+        this.repository.clear();
     }
 }
 

@@ -35,4 +35,13 @@ describe('Jotback product identity', () => {
         assert.match(heatmapSource, /createEl\('button'/);
         assert.match(heatmapSource, /'aria-pressed'/);
     });
+
+    it('routes the command and sparkle button through the same random-review entry point', () => {
+        assert.match(mainSource, /name: t\('commandStartRandomReview'\)/);
+        assert.match(mainSource, /void this\.openRandomReview\(\)/);
+        assert.doesNotMatch(mainSource, /openRandomMemo|Math\.random/);
+        assert.match(viewSource, /void this\.plugin\.openRandomReview\(\)/);
+        assert.doesNotMatch(viewSource, /new RandomReviewDialog/);
+        assert.match(readme, /`Jotback: Start random review`/);
+    });
 });

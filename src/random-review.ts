@@ -1,5 +1,6 @@
 import { App, Component, MarkdownRenderer } from 'obsidian';
 import { t } from './i18n';
+import { ShuffleBag } from './shuffle-bag';
 import type { MemoData } from './types';
 
 export class RandomReviewDialog {
@@ -11,13 +12,17 @@ export class RandomReviewDialog {
         if (memos.length === 0) return;
         this.close();
 
+        const shuffleBag = new ShuffleBag(memos);
+        const firstMemo = shuffleBag.next();
+        if (!firstMemo) return;
+
         const dialogDocument = activeDocument;
         const dialogWindow = activeWindow;
         const previouslyFocused = dialogDocument.activeElement?.instanceOf(HTMLElement)
             ? dialogDocument.activeElement
             : null;
         const backdrop = dialogDocument.body.createDiv({ cls: 'memo-modal-backdrop' });
-        let currentMemo = memos[Math.floor(Math.random() * memos.length)];
+        let currentMemo = firstMemo;
 
         const card = backdrop.createDiv({ cls: 'memo-modal-card' });
         const titleId = 'jotback-random-dialog-title';
@@ -62,11 +67,8 @@ export class RandomReviewDialog {
 
         const pickNext = () => {
             if (memos.length <= 1) return;
-            let nextMemo: MemoData;
-            do {
-                nextMemo = memos[Math.floor(Math.random() * memos.length)];
-            } while (nextMemo === currentMemo);
-            renderMemo(nextMemo);
+            const nextMemo = shuffleBag.next();
+            if (nextMemo) renderMemo(nextMemo);
         };
 
         const close = () => {

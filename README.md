@@ -4,8 +4,6 @@
 
 Jotback is a lightweight Obsidian plugin for capturing short thoughts and bringing them back into view over time.
 
-> Work in progress — the core experience is implemented, but the plugin has not yet been released to the Obsidian community plugin registry.
-
 Each memo is stored as an individual timestamped Markdown file. Your notes remain plain text, searchable through Obsidian, and portable without the plugin.
 
 ## Features
@@ -17,7 +15,7 @@ Each memo is stored as an individual timestamped Markdown file. Your notes remai
 - **Pinned-first timeline** — show pinned memos first, then order the remainder by creation time.
 - **Incremental loading** — render 50 memos at a time to keep larger collections responsive.
 - **Heatmap** — browse memo activity by year and filter the list to a selected day.
-- **Random review** — rediscover a random memo in a focused review dialog or open a random memo directly from the command palette.
+- **Random review** — rediscover shuffled memos in a focused review dialog, launched from the command palette or the sparkle button.
 - **Responsive interface** — supports desktop and mobile layouts, Obsidian themes, keyboard navigation, and reduced-motion preferences.
 - **System-language interface** — follows Obsidian's configured language for English and Chinese, with English as the fallback.
 
@@ -87,9 +85,9 @@ Reload the plugin or restart Obsidian after changing the application language so
 | Command | Action |
 | --- | --- |
 | `Jotback: Open view` | Open or reveal the Jotback view. |
-| `Jotback: Open random memo` | Open a randomly selected memo as a Markdown file. |
+| `Jotback: Start random review` | Start a shuffled random-review session. |
 
-The sparkle button in the Jotback view opens the random-review dialog. Its desktop keyboard controls are:
+The sparkle button in the Jotback view opens the random-review dialog. Memos are shuffled with Fisher-Yates and shown once per cycle before the next reshuffle. Its desktop keyboard controls are:
 
 | Key | Action |
 | --- | --- |
@@ -170,6 +168,7 @@ src/view.ts       Jotback view composition, filtering, and card rendering
 src/repository.ts Cached, batched memo loading and data aggregation
 src/heatmap.ts    Activity heatmap rendering and date selection
 src/random-review.ts Random-review dialog and keyboard interaction
+src/shuffle-bag.ts Fisher-Yates shuffle and per-session review bag
 src/types.ts      Shared memo data types
 src/utils.ts      Frontmatter, tags, filenames, and date utilities
 tests/            Utility and repository regression tests

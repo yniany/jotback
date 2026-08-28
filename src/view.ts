@@ -2,8 +2,6 @@ import { ItemView, MarkdownRenderer, Notice, setIcon, WorkspaceLeaf } from 'obsi
 import { MemoHeatmap } from './heatmap';
 import { t } from './i18n';
 import type JotbackPlugin from './main';
-import { RandomReviewDialog } from './random-review';
-import { MemoRepository } from './repository';
 import type { MemoData } from './types';
 import { buildTagsYaml, generateDateString, generateFilename, normalizeMemoFolder } from './utils';
 
@@ -21,8 +19,6 @@ export class JotbackView extends ItemView {
     private heatmapEl!: HTMLElement;
     private heatmap!: MemoHeatmap;
     private allMemos: MemoData[] = [];
-    private repository = new MemoRepository(this.app);
-    private randomReview = new RandomReviewDialog(this.app, this);
     private isRefreshing = false;
     private pendingRefresh = false;
     private heatmapVisible = false;
@@ -30,12 +26,12 @@ export class JotbackView extends ItemView {
     private refreshDebounceTimer: number | null = null;
     private displayCount = PAGE_SIZE;
 
-    constructor(leaf: WorkspaceLeaf, public plugin?: JotbackPlugin) {
+    constructor(leaf: WorkspaceLeaf, public plugin: JotbackPlugin) {
         super(leaf);
     }
 
     get memoFolder(): string {
-        return normalizeMemoFolder(this.plugin?.settings.memoFolder || MEMOS_FOLDER);
+        return normalizeMemoFolder(this.plugin.settings.memoFolder || MEMOS_FOLDER);
     }
 
     getViewType(): string { return VIEW_TYPE_JOTBACK; }
@@ -51,7 +47,7 @@ export class JotbackView extends ItemView {
         this.isRefreshing = true;
         this.pendingRefresh = false;
         try {
-            const collection = await this.repository.load(this.memoFolder);
+            const collection = await this.plugin.repository.load(this.memoFolder);
             this.allMemos = collection.memos;
             this.updateTagOptions(collection.tags);
             this.renderList();
@@ -66,7 +62,7 @@ export class JotbackView extends ItemView {
         await this.render();
         const isMemoFile = (path: string) => path.startsWith(`${this.memoFolder}/`);
         const queueRefresh = (path: string) => {
-            this.repository.invalidate(path);
+            this.plugin.repository.invalidate(path);
             if (this.refreshDebounceTimer) this.contentEl.win.clearTimeout(this.refreshDebounceTimer);
             this.refreshDebounceTimer = this.contentEl.win.setTimeout(
                 () => void this.refresh(),
@@ -85,17 +81,15 @@ export class JotbackView extends ItemView {
         }));
         this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
             if (isMemoFile(file.path) || isMemoFile(oldPath)) {
-                this.repository.invalidate(oldPath);
+                this.plugin.repository.invalidate(oldPath);
                 queueRefresh(file.path);
             }
         }));
     }
 
     async onClose(): Promise<void> {
-        this.randomReview.close();
         if (this.searchDebounceTimer) this.contentEl.win.clearTimeout(this.searchDebounceTimer);
         if (this.refreshDebounceTimer) this.contentEl.win.clearTimeout(this.refreshDebounceTimer);
-        this.repository.clear();
         this.contentEl.empty();
     }
 
@@ -195,7 +189,7 @@ export class JotbackView extends ItemView {
             },
         });
         setIcon(randomBtn, 'sparkles');
-        randomBtn.onclick = () => this.randomReview.open(this.allMemos);
+        randomBtn.onclick = () => void this.plugin.openRandomReview();
 
         this.searchInput.addEventListener('input', () => {
             if (this.searchDebounceTimer) this.contentEl.win.clearTimeout(this.searchDebounceTimer);

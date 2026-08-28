@@ -32,6 +32,8 @@ describe('interface translations', () => {
             assert.equal(t('save'), 'Save');
             assert.equal(t('viewName'), 'Jotback');
             assert.equal(t('heatmapTitle'), 'Heatmap');
+            assert.equal(t('commandStartRandomReview'), 'Start random review');
+            assert.equal(t('randomReviewTitle'), 'Start random review');
         }
     });
 
@@ -41,6 +43,8 @@ describe('interface translations', () => {
             assert.equal(t('save'), '\u4fdd\u5b58');
             assert.equal(t('viewName'), 'Jotback');
             assert.equal(t('heatmapTitle'), '\u70ed\u529b\u56fe');
+            assert.equal(t('commandStartRandomReview'), '\u5f00\u59cb\u968f\u673a\u56de\u987e');
+            assert.equal(t('randomReviewTitle'), '\u5f00\u59cb\u968f\u673a\u56de\u987e');
         }
     });
 
