@@ -1,6 +1,6 @@
 {
   "name": "obsidian-jotback",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Capture short thoughts and bring them back into view over time in Obsidian.",
   "main": "main.js",
   "scripts": {
