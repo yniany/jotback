@@ -16,6 +16,8 @@ export default defineConfig([
             '@typescript-eslint/no-unsafe-call': 'error',
             '@typescript-eslint/no-unsafe-member-access': 'error',
             '@typescript-eslint/no-unsafe-return': 'error',
+            // Temporary: obsidian@1.16.0 deprecated .instanceOf() while eslint-plugin-obsidianmd@0.6.0 still enforces it
+            'obsidianmd/prefer-instanceof': 'off',
         },
     },
     globalIgnores([
