@@ -5,6 +5,7 @@ import type { MemoData } from './types';
 
 export class RandomReviewDialog {
     private cleanup: (() => void) | null = null;
+    private renderComponent: Component | null = null;
 
     constructor(private app: App, private owner: Component) {}
 
@@ -18,7 +19,7 @@ export class RandomReviewDialog {
 
         const dialogDocument = activeDocument;
         const dialogWindow = activeWindow;
-        const previouslyFocused = dialogDocument.activeElement?.instanceOf(HTMLElement)
+        const previouslyFocused = dialogDocument.activeElement instanceof HTMLElement
             ? dialogDocument.activeElement
             : null;
         const backdrop = dialogDocument.body.createDiv({ cls: 'memo-modal-backdrop' });
@@ -61,8 +62,11 @@ export class RandomReviewDialog {
         const renderMemo = (memo: MemoData) => {
             currentMemo = memo;
             titleEl.textContent = t('reviewHeading', { date: memo.createdAt.substring(0, 10) });
+            this.clearRenderComponent();
             bodyEl.empty();
-            void MarkdownRenderer.render(this.app, memo.content, bodyEl, memo.file.path, this.owner);
+            const renderComponent = this.owner.addChild(new Component());
+            this.renderComponent = renderComponent;
+            void MarkdownRenderer.render(this.app, memo.content, bodyEl, memo.file.path, renderComponent);
         };
 
         const pickNext = () => {
@@ -73,6 +77,7 @@ export class RandomReviewDialog {
 
         const close = () => {
             dialogWindow.removeEventListener('keydown', handleKeydown);
+            this.clearRenderComponent();
             backdrop.remove();
             this.cleanup = null;
             if (previouslyFocused?.isConnected) previouslyFocused.focus();
@@ -108,7 +113,7 @@ export class RandomReviewDialog {
             }
 
             const targetNode = event.targetNode;
-            const target = targetNode?.instanceOf(HTMLElement) ? targetNode : null;
+            const target = targetNode instanceof HTMLElement ? targetNode : null;
             const isInteractive = target?.closest(
                 'input, textarea, select, button, a[href], [contenteditable="true"]'
             );
@@ -131,6 +136,12 @@ export class RandomReviewDialog {
 
     close(): void {
         this.cleanup?.();
+    }
+
+    private clearRenderComponent(): void {
+        if (!this.renderComponent) return;
+        this.owner.removeChild(this.renderComponent);
+        this.renderComponent = null;
     }
 
     private trapFocus(event: KeyboardEvent, card: HTMLElement): void {

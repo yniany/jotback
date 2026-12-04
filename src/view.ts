@@ -1,4 +1,4 @@
-import { ItemView, MarkdownRenderer, Notice, setIcon, WorkspaceLeaf } from 'obsidian';
+import { Component, ItemView, MarkdownRenderer, Notice, setIcon, WorkspaceLeaf } from 'obsidian';
 import { MemoHeatmap } from './heatmap';
 import { t } from './i18n';
 import type JotbackPlugin from './main';
@@ -25,6 +25,7 @@ export class JotbackView extends ItemView {
     private searchDebounceTimer: number | null = null;
     private refreshDebounceTimer: number | null = null;
     private displayCount = PAGE_SIZE;
+    private listRenderComponent: Component | null = null;
 
     constructor(leaf: WorkspaceLeaf, public plugin: JotbackPlugin) {
         super(leaf);
@@ -90,6 +91,7 @@ export class JotbackView extends ItemView {
     async onClose(): Promise<void> {
         if (this.searchDebounceTimer) this.contentEl.win.clearTimeout(this.searchDebounceTimer);
         if (this.refreshDebounceTimer) this.contentEl.win.clearTimeout(this.refreshDebounceTimer);
+        this.clearListRenderComponent();
         this.contentEl.empty();
     }
 
@@ -238,8 +240,17 @@ export class JotbackView extends ItemView {
         }
     }
 
+    private clearListRenderComponent(): void {
+        if (!this.listRenderComponent) return;
+        this.removeChild(this.listRenderComponent);
+        this.listRenderComponent = null;
+    }
+
     private renderList(): void {
+        this.clearListRenderComponent();
         this.listContainer.empty();
+        const renderComponent = this.addChild(new Component());
+        this.listRenderComponent = renderComponent;
         const query = this.searchInput.value.trim().toLocaleLowerCase();
         const selectedTag = this.tagSelect.value;
         const dateFilter = this.heatmap.dateFilter;
@@ -265,7 +276,7 @@ export class JotbackView extends ItemView {
             });
             if (memo.pinned) card.addClass('pinned');
             const content = card.createDiv({ cls: 'card-content' });
-            void MarkdownRenderer.render(this.app, memo.content, content, memo.file.path, this);
+            void MarkdownRenderer.render(this.app, memo.content, content, memo.file.path, renderComponent);
             const cardFooter = card.createDiv({ cls: 'card-footer' });
             cardFooter.createDiv({ cls: 'card-date', text: memoDate });
             const tagsContainer = cardFooter.createDiv({ cls: 'card-tags' });
@@ -281,6 +292,7 @@ export class JotbackView extends ItemView {
                 tagEl.onclick = event => {
                     event.stopPropagation();
                     this.tagSelect.value = tag;
+                    this.displayCount = PAGE_SIZE;
                     this.renderList();
                 };
             }
